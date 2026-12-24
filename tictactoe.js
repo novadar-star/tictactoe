@@ -1,261 +1,120 @@
-//create a 3 by 3 matrix by row and col usig 2d arrays
+// The board: holds the nine squares and nothing else.
+const Gameboard = (() => {
+    let board = Array(9).fill("");
 
-//gameboard object controlling the flow of the gme
-const Gameboard = (()=> {
-    let board = ["","", "","","", "","","", ""];
-
-    const render = () => {
-        const gameboard = document.querySelector(".gameboard")
-        gameboard.innerHTML = "";
-
-            board.forEach((value, index) => {
-                const box = document.createElement("div");
-                box.classList.add("box")
-                box.id = index;
-                box.textContent = value;
-                box.addEventListener("click", Game.handleClick)
-                gameboard.appendChild(box);
-        })
-    }
-
-//once user click, a mar of either X or O
-const setMark = (index, mark) => {
-    if(board[index] === ""){ //if its empty u can mark on it
+    const setMark = (index, mark) => {
+        if (board[index] !== "") return false; // square already taken
         board[index] = mark;
         return true;
-    }
-    return false;
-}
+    };
 
     const reset = () => {
-        board = ["","", "","","", "","","", ""];
+        board = Array(9).fill("");
+    };
 
-    }
+    const getBoard = () => [...board];
 
-    const getBoard = () => board;
-
-    return {
-        render, setMark, reset, getBoard
-    }
-
+    return { setMark, reset, getBoard };
 })();
 
+// The game: whose turn it is, and when it ends.
+const Game = (() => {
+    const WINNING_LINES = [
+        [0, 1, 2], [3, 4, 5], [6, 7, 8], // rows
+        [0, 3, 6], [1, 4, 7], [2, 5, 8], // columns
+        [0, 4, 8], [2, 4, 6],            // diagonals
+    ];
 
-const createPlayer = (name, mark) => {
-    return {
-        name, mark
-    };
-};
-
-const Game = (()=>{
     let players = [];
-    let currentplayerIndex = 0;
-    let gameOver = false;
+    let current = 0;
+    let playing = false;
 
-    const message = document.querySelector("#message")
-
-    const start = () =>{
+    const start = (name1, name2) => {
         players = [
-            createPlayer(player1.value || "Player 1", "X"),
-            createPlayer(player2.value || "Player 2", "O")
+            { name: name1.trim() || "Player 1", mark: "X" },
+            { name: name2.trim() || "Player 2", mark: "O" },
         ];
-
-        currentplayerIndex = 0;
-        gameOver = false;
-        message.textContent = players[0].name + "'s turn (X)";
-        Gameboard.reset() //atach the functionr eset
-        Gameboard.render();
-
-
+        current = 0;
+        playing = true;
+        Gameboard.reset();
     };
 
-    const handleClick = (event) => {
-        if(gameOver) return; //if gameover becomes true then return
-        const index = event.target.id;
-        const currentPlayer = players[currentplayerIndex];
-
-        if(!Gameboard.setMark(index, currentPlayer.mark)) return; //dont understand this
-
-        Gameboard.render();
-
-        if(checkWinner()){
-            message.textContent= currentPlayer.name + "wins!! yay!";
-            gameOver = true;
-            return;
-        }
-
-        if(checkDraw()){
-            message.textContent = "its a draw";
-            gameOver= true;
-            return;
-        }
-
-        switchPlayer();
-        message.textContent = players[currentPlayerIndex].name+ "'s turn (" 
-        + players[currentplayerIndex].mark + ")";
-
-    };
-
-    const switchPlayer = () => {
-        if (currentplayerIndex === 0) {
-            currentplayerIndex = 1;
-        } else {
-            currentplayerIndex = 0;
-        }
-    };
-
-    const checkWinner = () => {
+    const winningLine = () => {
         const board = Gameboard.getBoard();
-        const mark = players[currentplayerIndex].mark;
-
-
-        if(board[0] === mark && board[1] === mark && board[2]=== mark ||
-        board[0] === mark && board[3] === mark && board[6]=== mark ||
-        board[0] === mark && board[4] === mark && board[8]=== mark ||
-        board[1] === mark && board[4] === mark && board[7]=== mark ||
-        board[2] === mark && board[4] === mark && board[6]=== mark ||
-        board[2] === mark && board[5] === mark && board[8]=== mark ||
-        board[3] === mark && board[4] === mark && board[5]=== mark ||
-        board[6] === mark && board[7] === mark && board[8]=== mark 
-        ) {
-            return true;
-        }
-        return false;
+        return WINNING_LINES.find(([a, b, c]) => board[a] && board[a] === board[b] && board[a] === board[c]);
     };
 
-    const checkDraw = () => {
-        const board = Gameboard.getBoard();
-        let filled = 0;
+    // Plays one square and says what happened: { state, player, line }
+    const play = (index) => {
+        const player = players[current];
+        if (!playing || !Gameboard.setMark(index, player.mark)) return null;
 
-        board.forEach(cell => {
-            if(cell !== ""){
-                filled++;
-            }
+        const line = winningLine();
+        if (line) {
+            playing = false;
+            return { state: "win", player, line };
+        }
+        if (Gameboard.getBoard().every((square) => square !== "")) {
+            playing = false;
+            return { state: "draw" };
+        }
+        current = 1 - current;
+        return { state: "next", player: players[current] };
+    };
+
+    return { start, play, isPlaying: () => playing, currentPlayer: () => players[current] };
+})();
+
+// The screen: draws the board and passes clicks to the game.
+const Display = (() => {
+    const boardEl = document.querySelector(".gameboard");
+    const message = document.querySelector("#message");
+    const startButton = document.querySelector("#start");
+
+    const boxes = Array.from({ length: 9 }, (_, index) => {
+        const box = document.createElement("button");
+        box.type = "button";
+        box.className = "box";
+        box.addEventListener("click", () => handleClick(index));
+        boardEl.append(box);
+        return box;
+    });
+
+    const render = (line = []) => {
+        const board = Gameboard.getBoard();
+        boxes.forEach((box, index) => {
+            const mark = board[index];
+            box.textContent = mark;
+            box.dataset.mark = mark;
+            box.disabled = mark !== "" || !Game.isPlaying();
+            box.classList.toggle("win", line.includes(index));
+            box.setAttribute("aria-label", `Square ${index + 1}, ${mark || "empty"}`);
         });
-
-        if(filled === 9){
-            return true;
-        }
-        return false;
     };
 
-    return{
-        start, handleClick
+    const showTurn = (player) => {
+        message.textContent = `${player.name}'s turn (${player.mark})`;
     };
 
+    const handleClick = (index) => {
+        const result = Game.play(index);
+        if (!result) return;
 
+        render(result.line);
+        if (result.state === "win") message.textContent = `${result.player.name} wins!`;
+        else if (result.state === "draw") message.textContent = "It's a draw!";
+        else showTurn(result.player);
+
+        if (result.state !== "next") startButton.textContent = "Play again";
+    };
+
+    document.querySelector(".control").addEventListener("submit", (event) => {
+        event.preventDefault();
+        Game.start(document.querySelector("#player1").value, document.querySelector("#player2").value);
+        startButton.textContent = "Restart";
+        render();
+        showTurn(Game.currentPlayer());
+    });
+
+    render();
 })();
-
-document.querySelector("#start").addEventListener("click", Game.start);
-document.querySelector("#restart").addEventListener("click", Game.start);
-/*
-const gameBoard = (() =>{
-    let gameboard = ["","", "","","", "","","", ""];
-
-  const show = () =>{
-    let board = "";
-    gameboard.forEach((square, index) => {
-        board+= `<button class="box">${square}</button>`;
-    })
-
-  }
-  document.querySelector("#gameboard").innerHTML = board;
-
-  return {
-     show,
-  }
-})();
-
-//create an arrow function for the game itself then assign it to a var
-
-const  Game = (() =>{
-    let players = [];
-    let currentplayerindex = 0;
-    let gameEnd = false;
-
-
-    const start= () => {
-        players
-    }
-})
-const winpatterns = [
-    [0,1,2],
-    [0,3,6],
-    [0,4,8],
-    [1,4,7],
-    [2,4,6],
-    [2,5,8],
-    [3,4,5],
-    [6,7,8]
-]
-
-const tictacbutton = document.querySelectorAll(".box");
-const text = document.querySelectorAll("h1");
-
-let player = 1;
-function showinput(box){
-if(player ==1){
-   tictacbutton.innerHTML = "X";
-   player = 0;
-}
-else{
-    tictacbutton.innerHTML = "O";
-    player = 1;
-}
-}
-
-
-/*
-function screenControl(){
-    const gamesession = GameController();
-    const playerTurnSign = document.querySelector(".turn");
-    const board = document.querySelector(".tictac");
-
-
-
-    board.forEach(row =>{
-        row.forEach((box, index) => {
-            //create row n cell
-            const cellButton = document.createElement("button");
-            cellButton.classList.add("box");
-
-            //data atribbute to know the column
-
-            cellButton.dataset.column = index;
-            cellButton.textContent =  box.getValue();
-            //append the newly created button
-            board.appendChild(cellButton);
-        })
-    })
-}
-
-screenControl();
-
-function GameController(
-    playerOne = "player one",
-    playerTwo = "player two"){
-        const board = Gameboard();
-    }
-
-/*
-
-for(const i = 0; i<3; i++){
-    for(const j = 0; j<3; j++){
-    }
-     console.log(" " + items[i][j])
-
-}
-    
-
-tictacbutton.forEach(button =>{
-    button.addEventListener("click", function(e){
-        e.target.innerText = "X";
-    })
-})
-*/
-/*generate math random*/
-
-
-
-/*image wont appear once hover*/
-

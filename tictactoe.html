@@ -3,57 +3,28 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Two-player tic tac toe in plain JavaScript.">
     <title>Tic Tac Toe</title>
     <link rel="stylesheet" href="style.css">
-    <link rel="icon" type="image/x-icon" href="/images/favicon.ico">
-    <link rel="icon" type="image/x-icon" href="./favicon.png">
-    <div class="title">
-        <h1>Tic Tac Toe</h1>
-    </div>
-    
+    <link rel="icon" type="image/png" href="./favicon.png">
 </head>
 <body>
+    <main>
+        <h1>Tic Tac Toe</h1>
+        <p id="message" role="status">Add your names, or just press Start.</p>
 
-    <!--DIALOG POP UP-->
-    <div class = "popup">
-    <div class="title">Choose your character!
-    </div>
+        <div class="gameboard" role="group" aria-label="Game board"></div>
 
-    </div>
-
-
-    <div class="turn">
-        <div class="counter-turn">
-             <h4 class = "turn">Current Turn: </h4>
-             <h5 id="message"></h5>
-        </div>      
-    </div>
-
-    <!--LAYOUT BOARD-->
-    <div class="outer-gameboard">
-          <div class="gameboard">
-    </div>
-    </div>
-  
-    <!--controls-->
-    <div class="control">
-        <input type="text" id="player1" placeholder="Player 1 Name">
-        <input type="text" id="player2" placeholder="Player 2 Name">
-
-        <button id="start">START</button>
-        <button id="restart">RESTART</button>
-    </div>
-
-
-
-
-
-
-
-
-
-
-    <script src = "tictactoe.js" defer></script>
+        <form class="control">
+            <label for="player1">Player X
+                <input type="text" id="player1" placeholder="Player 1" maxlength="20" autocomplete="off">
+            </label>
+            <label for="player2">Player O
+                <input type="text" id="player2" placeholder="Player 2" maxlength="20" autocomplete="off">
+            </label>
+            <button id="start" type="submit">Start</button>
+        </form>
+    </main>
+    <script src="tictactoe.js"></script>
 </body>
 </html>
-<!--use arrays-->

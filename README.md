@@ -6,4 +6,4 @@ The code is split into three parts: `Gameboard` holds the squares, `Game` knows 
 
 **Run it:** open `tictactoe.html` in a browser. There is nothing to install.
 
-The `darla/` folder is an earlier version, kept for reference.
+The `darla/` folder holds another version of the game.
